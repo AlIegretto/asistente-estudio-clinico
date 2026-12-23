@@ -9,7 +9,7 @@ En las 30 notas etiquetadas, decide bien los **30** pacientes y las **210** deci
 ## Cómo se ejecuta
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AlIegretto/asistente-estudio-clinico/blob/main/problema3_asistente.ipynb)
 
-1.- Abrir `problema3_asistente.ipynb` en Colab, con el botón, o en Jupyter, desde una copia de este repositorio.
+1.- Abrir `problema3_asistente.ipynb` en Colab, con el botón, o en Jupyter, desde una copia de este repositorio. Con notas reales, solo en un equipo propio (ver «Resguardos de privacidad»).
 
 2.- Ejecutar todas las celdas. La primera trae el repositorio con los datos, si no están junto al notebook, e instala `sentence-transformers` solo si falta; el resto usa pandas y scikit-learn.
 
@@ -17,10 +17,12 @@ En las 30 notas etiquetadas, decide bien los **30** pacientes y las **210** deci
 
 Las salidas quedan en `salidas/`; el notebook ya trae los resultados de su última ejecución.
 
+Se ejecutó con Python 3.13, pandas 3.1.2, scikit-learn 1.10.0, sentence-transformers 6.3.0 y torch 2.16.0, para CPU; están en `requirements.txt`. Colab trae otras versiones: para reproducir exactamente, se instalan esas.
+
 ## Decisiones
 1.- **Leer y decidir, por separado.** Hay 30 notas etiquetadas, y de cada motivo de descarte hay entre uno y tres casos: no alcanza para aprender la decisión. Además, la decisión ya está escrita en el protocolo. Por ende, el trabajo está en leer bien la nota; decidir es aplicar los criterios tal cual.
 
-2.- **Reglas con el vocabulario de los datos.** Las palabras clave salen solo de las 30 notas sin etiqueta y de los ejemplos del protocolo. Las 30 etiquetadas no se leyeron al escribir las reglas: se usan solo para medir.
+2.- **Reglas con el vocabulario de los datos.** Las palabras clave que ubican cada criterio salen de las 30 notas sin etiqueta y del protocolo, más los tipos de insulina; los lectores suman vocabulario clínico general, como «DM», «ensayo» o «etapa». Las 30 etiquetadas no se leyeron al escribir las reglas: se usan solo para medir.
 
 3.- **Red neuronal de respaldo, sin entrenamiento.** Cuando las palabras clave no encuentran un criterio, una red ya entrenada (`paraphrase-multilingual-MiniLM-L12-v2`) busca la cláusula más parecida, mediante KNN sobre embeddings contra las cláusulas de desarrollo. La red encuentra la frase, pero el valor lo lee el mismo lector de las reglas, porque la red confunde «usa insulina» con «no usa insulina». Además, nunca descarta por sí sola: si su hallazgo excluiría al paciente, el criterio queda sin información.
 
@@ -33,7 +35,7 @@ Las salidas quedan en `salidas/`; el notebook ya trae los resultados de su últi
 7.- **Codificación.** El diagnóstico se codifica con la CIE-10 (E11 para diabetes tipo 2; E10 para tipo 1). El sexo biológico se lee con los códigos de la Norma Técnica N°231: el embarazo no aplica en hombres (código 1) ni sobre los 50 años.
 
 ## Métrica
-La métrica principal es **candidatos perdidos**: un candidato que queda como no candidato es el error que el protocolo no tolera, y debe ser cero. La exactitud sola engaña en este caso: en seis de los siete criterios, un mismo valor se repite en 26 o 27 de las 30 notas. Por eso se suman la **exactitud balanceada** y el **F1 macro**, que pesan igual las tres clases (10, 14 y 6 notas), y el porcentaje que va a **revisar**, que es el trabajo manual que queda. Asimismo, con «posible candidato» como clase positiva, se informan la **sensibilidad**, es decir, la proporción de candidatos reales que se marcan como tales, y la **especificidad**, la proporción de los demás que quedan fuera. Un candidato que va a revisar baja la sensibilidad, aunque no se pierde: igual recibe aviso.
+La métrica principal es **candidatos perdidos**: un candidato que queda como no candidato no recibe aviso, y es el error que el protocolo no tolera; debe ser cero. Los demás errores cuestan menos: un caso por revisar es trabajo manual, y un falso candidato lo descarta el médico al ver la evidencia. Por eso, con «posible candidato» como clase positiva, se informan la **sensibilidad**, es decir, la proporción de candidatos reales que se marcan como tales, y la **especificidad**, la proporción de los demás que quedan fuera; un candidato que va a revisar baja la sensibilidad, aunque no se pierde, porque igual recibe aviso. Se suman la **exactitud balanceada** y el **F1 macro**, que pesan igual las tres clases (10, 14 y 6 pacientes), y el porcentaje que va a **revisar**, que mide el trabajo manual. La exactitud sola no basta: una regla que descarta a todos acierta 14 de 30 sin encontrar a ningún candidato.
 
 ## Resultados en las 30 notas etiquetadas
 
@@ -52,7 +54,7 @@ La métrica principal es **candidatos perdidos**: un candidato que queda como no
 - **Modelos entrenados:** Naive Bayes, Random Forest, SVM y MLP usan bolsa de palabras; el árbol usa los datos que leyó el asistente. Se miden con validación cruzada estratificada de 5 partes, repetida 3 veces, y se informa el promedio; van con sus parámetros por defecto, porque ajustarlos con 30 notas sería acomodarlos a la prueba. Rinden poco porque las notas son casi idénticas y la diferencia está en un número o una palabra.
 
 ## Prueba de robustez
-Las 30 notas siguen una plantilla; una nota real, no. Por eso se escribieron 10 notas con otra redacción, en `prueba_robustez/`: abreviaturas («DM2», «TFG»), paráfrasis, negaciones y dudas, dos valores de HbA1c y datos personales con RUT. Al ser notas propias, el resultado es indicativo. Los modelos entrenados aprenden con las 30 notas etiquetadas y se prueban en estas 10.
+Las 30 notas siguen una plantilla; una nota real, no. Por eso se escribieron 10 notas con otra redacción, en `prueba_robustez/`: abreviaturas («DM2», «TFG»), paráfrasis, negaciones y dudas, dos valores de HbA1c y datos personales con RUT. Al ser notas propias, el resultado es indicativo y favorable al asistente: varias palabras que reconocen sus lectores, como «DM», «ensayo», «etapa», «niega», «suspendió» o «hace», aparecen en estas notas y no en las de desarrollo. Los modelos entrenados aprenden con las 30 notas etiquetadas y se prueban en estas 10.
 
 | Modelo | Exactitud | Sensibilidad | Especificidad | Exactitud balanceada | F1 macro | Candidatos perdidos | A revisar |
 |---|---|---|---|---|---|---|---|
@@ -77,7 +79,7 @@ En las 30 notas etiquetadas el asistente no comete errores; los tres siguientes 
 3.- **ROB-10, diagnóstico.** «DM1 desde los 12 años» no trae la palabra «diabetes», y la red no la asocia a un diagnóstico. El criterio queda sin información en vez de no cumple; aun así, el resultado del paciente es correcto, porque el uso de bomba de insulina lo excluye.
 
 ## Criterios de aceptación
-El notebook los comprueba con el código (parte 8): ningún candidato queda como no candidato; las 410 citas aparecen literalmente en su nota; ningún dato personal aparece en las salidas ni en lo que recibió la red; NOTA-025 queda con la HbA1c sin información y en revisar; NOTA-028 queda con la insulina cumplida, con su frase, y como no candidato, y los 32 avisos tienen 60 palabras o menos y no contienen datos personales. Este README cumple el criterio 7.
+El notebook los comprueba con el código (parte 8): ningún candidato queda como no candidato; las 410 citas aparecen literalmente en su nota; ningún dato personal aparece en las salidas ni en lo que recibió la red; NOTA-025 queda con la HbA1c sin información y en revisar; NOTA-028 queda con la insulina cumplida, con su frase, y como no candidato, también si la nota nombra solo el tipo de insulina («glargina»), y los 32 avisos tienen 60 palabras o menos y no contienen datos personales. Este README cumple el criterio 7.
 
 ## Límites
 - Las reglas cubren el vocabulario de las notas de desarrollo; la red cubre parte de lo demás, no todo.
@@ -89,15 +91,17 @@ El notebook los comprueba con el código (parte 8): ningún candidato queda como
 
 ## Resguardos de privacidad
 - Los datos personales se ocultan antes de cualquier lectura.
-- Ningún dato sale del equipo: la red corre localmente y recibe solo texto ya oculto.
+- En un equipo propio, ningún dato sale del equipo: la red corre localmente y recibe solo texto ya oculto.
+- En Colab, las notas originales se cargan en servidores de Google antes de ocultarse. Sirve para estos datos ficticios; con notas reales, el asistente corre en un equipo propio o en la infraestructura del centro.
 - Las salidas usan solo el código del paciente (PAC-###) y el del médico (MED-##).
 - El criterio de aceptación 3 se verifica en cada ejecución, contra los nombres, teléfonos, correos y RUT originales.
 
 ## Costo
-$0 por nota. No se usan servicios externos ni pagados; las 60 notas se evalúan en pocos segundos, en CPU.
+$0 por nota. No se usan servicios pagados y, fuera de la descarga inicial de la red, el asistente no se conecta a servicios externos; las 60 notas se evalúan en pocos segundos, en CPU.
 
 ## Archivos
 - `problema3_asistente.ipynb`: el asistente y su evaluación.
+- `requirements.txt`: las versiones con que se ejecutó.
 - `salidas/`: resultados por criterio y por paciente, avisos, registro de avisos, datos faltantes para el equipo científico, métricas y errores.
 - `prueba_robustez/`: las 10 notas propias y sus etiquetas.
 - `paquete/`: el paquete de datos del desafío, sin cambios.

@@ -1,0 +1,7 @@
+# Versiones con que se ejecutó el notebook, con Python 3.13.14 (torch, en su versión para CPU)
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+sentence-transformers==6.3.0
+transformers==5.27.1
+torch==2.16.0
