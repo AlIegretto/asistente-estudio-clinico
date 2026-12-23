@@ -2,14 +2,14 @@
 
 Desafío técnico · Problema 3: estudios clínicos, aviso al médico de un posible candidato.
 
-El asistente lee cada nota clínica, la contrasta con los siete criterios del estudio ficticio EST-01 y avisa al médico tratante cuando la persona podría ser candidata, con la frase exacta de la nota que respalda cada criterio. La decisión siempre es de las personas: el asistente prepara la evidencia.
+El asistente contrasta cada nota clínica con los siete criterios del estudio ficticio EST-01. Prepara un aviso para el médico tratante y una ficha con la evidencia textual y los datos faltantes. El médico decide si conversa con el paciente y el equipo científico confirma la elegibilidad.
 
-En las 30 notas etiquetadas, decide bien los **30** pacientes y las **210** decisiones por criterio, sin perder ningún candidato, con citas 100 % literales, sin exponer datos personales y a **$0** por nota.
+En las 30 notas etiquetadas, el asistente acertó **30 de 30** clasificaciones y **210 de 210** criterios. La regla simple acertó **14 de 30** y descartó a los diez candidatos. En otras diez notas ficticias con distinta redacción, el asistente acertó **8 de 10**; los dos casos en que se equivocó pasaron a revisión.
 
 ## Cómo se ejecuta
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AlIegretto/asistente-estudio-clinico/blob/main/problema3_asistente.ipynb)
 
-1.- Abrir `problema3_asistente.ipynb` en Colab, con el botón, o en Jupyter, desde una copia de este repositorio. Con notas reales, solo en un equipo propio (ver «Resguardos de privacidad»).
+1.- Abrir `problema3_asistente.ipynb` en Colab con el botón o en Jupyter desde una copia del repositorio. Usar exclusivamente datos ficticios.
 
 2.- Ejecutar todas las celdas. La primera trae el repositorio con los datos, si no están junto al notebook, e instala `sentence-transformers` solo si falta; el resto usa pandas y scikit-learn.
 
@@ -17,20 +17,20 @@ En las 30 notas etiquetadas, decide bien los **30** pacientes y las **210** deci
 
 Las salidas quedan en `salidas/`; el notebook ya trae los resultados de su última ejecución.
 
-Se ejecutó con Python 3.13, pandas 3.1.2, scikit-learn 1.10.0, sentence-transformers 6.3.0 y torch 2.16.0, para CPU; están en `requirements.txt`. Colab trae otras versiones: para reproducir exactamente, se instalan esas.
+Para repetir la ejecución local en Jupyter, usar Python 3.13 e instalar las versiones de las librerías con `python -m pip install -r requirements.txt`. Las versiones disponibles en Colab pueden variar.
 
 ## Decisiones
 1.- **Leer y decidir, por separado.** Hay 30 notas etiquetadas, y de cada motivo de descarte hay entre uno y tres casos: no alcanza para aprender la decisión. Además, la decisión ya está escrita en el protocolo. Por ende, el trabajo está en leer bien la nota; decidir es aplicar los criterios tal cual.
 
-2.- **Reglas con el vocabulario de los datos.** Las palabras clave que ubican cada criterio salen de las 30 notas sin etiqueta y del protocolo, más los tipos de insulina; los lectores suman vocabulario clínico general, como «DM», «ensayo» o «etapa». Las 30 etiquetadas no se leyeron al escribir las reglas: se usan solo para medir.
+2.- **Reglas de lectura.** Las palabras clave se definieron a partir del protocolo, las 30 notas sin etiqueta y vocabulario clínico como «DM», «ensayo» y los tipos de insulina. Las 30 notas etiquetadas se usan para evaluar el asistente. Las pruebas posteriores con cambios de redacción se informan por separado.
 
 3.- **Red neuronal de respaldo, sin entrenamiento.** Cuando las palabras clave no encuentran un criterio, una red ya entrenada (`paraphrase-multilingual-MiniLM-L12-v2`) busca la cláusula más parecida, mediante KNN sobre embeddings contra las cláusulas de desarrollo. La red encuentra la frase, pero el valor lo lee el mismo lector de las reglas, porque la red confunde «usa insulina» con «no usa insulina». Además, nunca descarta por sí sola: si su hallazgo excluiría al paciente, el criterio queda sin información.
 
 4.- **Ante la duda, revisar.** Las fechas con solo mes y año se leen como un rango de días posibles; si el rango cruza el límite del protocolo, el criterio queda sin información. Lo mismo ocurre con dos valores contradictorios o una mención en duda («se solicita test de embarazo»).
 
-5.- **Ocultamiento antes de todo.** La línea «Datos de contacto» se oculta completa, y todo correo, teléfono o RUT del texto se reemplaza. El RUT se oculta sin validar su dígito verificador, porque el paquete los trae inválidos a propósito.
+5.- **Privacidad.** Antes de evaluar la nota se ocultan los datos de contacto. Si el nombre acompaña a la edad en «Paciente Nombre Apellido de 50 años», se conserva «50 años» como cita literal.
 
-6.- **Aviso por plantilla.** El aviso sale para los posibles candidatos y para los casos por revisar, estos con el dato que falta. Usa solo el código del paciente y nunca pasa de 60 palabras; al ser plantilla y no texto generado, esos límites se cumplen siempre. Cada aviso registra si se envió, si el médico lo vio, si aceptó evaluar o si descartó, en hora de Chile.
+6.- **Aviso por plantilla.** Se genera un aviso para cada posible candidato y cada caso por revisar. El aviso identifica al paciente solo por su código e indica qué se cumple y qué falta. El notebook simula el envío y las respuestas del médico: visto, aceptó evaluar o descartó. El registro usa la hora de Chile. No se contacta a médicos ni a pacientes.
 
 7.- **Codificación.** El diagnóstico se codifica con la CIE-10 (E11 para diabetes tipo 2; E10 para tipo 1). El sexo biológico se lee con los códigos de la Norma Técnica N°231: el embarazo no aplica en hombres (código 1) ni sobre los 50 años.
 
@@ -51,10 +51,10 @@ La métrica principal es **candidatos perdidos**: un candidato que queda como no
 | Árbol de decisión (datos leídos) | 0,411 | 0,433 | 0,733 | 0,377 | 0,377 | 3,0 | 25,6 % | No |
 
 - **Regla simple:** posible candidato si la nota menciona la diabetes tipo 2 y la HbA1c, y no menciona embarazo, insuficiencia renal, insulina ni estudio. Descarta las 30 notas: «insulina» y «estudio» aparecen en casi todas, casi siempre negadas («Sin insulina», «No participa en otros estudios clínicos»).
-- **Modelos entrenados:** Naive Bayes, Random Forest, SVM y MLP usan bolsa de palabras; el árbol usa los datos que leyó el asistente. Se miden con validación cruzada estratificada de 5 partes, repetida 3 veces, y se informa el promedio; van con sus parámetros por defecto, porque ajustarlos con 30 notas sería acomodarlos a la prueba. Rinden poco porque las notas son casi idénticas y la diferencia está en un número o una palabra.
+- **Modelos entrenados:** Naive Bayes, Random Forest, SVM y MLP usan bolsa de palabras; el árbol usa los datos que leyó el asistente. Se informa el promedio de una validación cruzada estratificada de 5 partes, repetida 3 veces. Se fijaron los parámetros sin optimizarlos sobre las 30 notas: SVM lineal, MLP con una capa oculta de 50 neuronas y árbol de profundidad máxima 5.
 
 ## Prueba de robustez
-Las 30 notas siguen una plantilla; una nota real, no. Por eso se escribieron 10 notas con otra redacción, en `prueba_robustez/`: abreviaturas («DM2», «TFG»), paráfrasis, negaciones y dudas, dos valores de HbA1c y datos personales con RUT. Al ser notas propias, el resultado es indicativo y favorable al asistente: varias palabras que reconocen sus lectores, como «DM», «ensayo», «etapa», «niega», «suspendió» o «hace», aparecen en estas notas y no en las de desarrollo. Los modelos entrenados aprenden con las 30 notas etiquetadas y se prueban en estas 10.
+Las 30 notas etiquetadas siguen una plantilla. Para probar otras formas de escribir se prepararon [10 notas adicionales](prueba_robustez/) con abreviaturas, paráfrasis, negaciones, dudas, valores contradictorios de HbA1c y datos personales ficticios. Los cinco modelos comparativos se entrenaron con las 30 notas etiquetadas y se probaron en estas 10. Al ser notas propias, el resultado es indicativo.
 
 | Modelo | Exactitud | Sensibilidad | Especificidad | Exactitud balanceada | F1 macro | Candidatos perdidos | A revisar |
 |---|---|---|---|---|---|---|---|
@@ -79,28 +79,35 @@ En las 30 notas etiquetadas el asistente no comete errores; los tres siguientes 
 3.- **ROB-10, diagnóstico.** «DM1 desde los 12 años» no trae la palabra «diabetes», y la red no la asocia a un diagnóstico. El criterio queda sin información en vez de no cumple; aun así, el resultado del paciente es correcto, porque el uso de bomba de insulina lo excluye.
 
 ## Criterios de aceptación
-El notebook los comprueba con el código (parte 8): ningún candidato queda como no candidato; las 410 citas aparecen literalmente en su nota; ningún dato personal aparece en las salidas ni en lo que recibió la red; NOTA-025 queda con la HbA1c sin información y en revisar; NOTA-028 queda con la insulina cumplida, con su frase, y como no candidato, también si la nota nombra solo el tipo de insulina («glargina»), y los 32 avisos tienen 60 palabras o menos y no contienen datos personales. Este README cumple el criterio 7.
+La parte 8 del notebook comprueba los seis primeros criterios. Las tablas y los tres errores explicados en este README cubren el séptimo.
+
+- Ninguno de los diez candidatos fue descartado. Las [410 citas](salidas/resultados_por_criterio.csv) aparecen literalmente en las notas originales.
+- Los datos personales de referencia quedaron fuera de las salidas y del texto que recibió la red. Los [32 avisos](salidas/avisos.csv) tienen entre 38 y 39 palabras.
+- En NOTA-025 falta la HbA1c y el paciente queda por revisar. En NOTA-028 se acredita el uso de insulina y se descarta al paciente. Se comprueba también la variante «glargina 20 UI».
+
+## Pruebas de regresión
+En una prueba adicional se reemplazó «Sin insulina» o «No usa insulina» por «Insulina: no usa». La versión anterior descartó a los diez candidatos aun cuando citó la nota correctamente. Se corrigió el alcance de la negación y los diez conservaron su clasificación.
+
+El notebook repite esa prueba y verifica cuatro casos más. Por ejemplo, «Sin hipoglicemias con insulina» confirma el uso de insulina y «HbA1c del 12 de noviembre: pendiente» deja el resultado sin información. Estas 14 variantes se excluyen de las métricas anteriores.
 
 ## Límites
 - Las reglas cubren el vocabulario de las notas de desarrollo; la red cubre parte de lo demás, no todo.
-- Los nombres se ocultan en la línea «Datos de contacto», donde los trae el paquete. Un nombre escrito en otra parte de la nota no se detectaría; en producción, se sumaría un detector de nombres.
-- Con dos valores de un mismo examen, o una fecha que cruza el límite, el paciente va a revisar.
+- Si dos valores del mismo examen llevan a decisiones opuestas o una fecha cruza el límite, el criterio queda sin información. El paciente pasa a revisión si no hay otro motivo de descarte.
 - «Suspendió la insulina» se lee como que no la usa hoy. El protocolo no fija un plazo para el uso anterior, por lo que esa lectura es una interpretación.
 - La fecha de referencia está fija en el 16-12-2026, como indica el paquete.
-- La prueba de robustez la escribió el mismo equipo que escribió las reglas; su resultado es indicativo.
 
 ## Resguardos de privacidad
-- Los datos personales se ocultan antes de cualquier lectura.
-- En un equipo propio, ningún dato sale del equipo: la red corre localmente y recibe solo texto ya oculto.
-- En Colab, las notas originales se cargan en servidores de Google antes de ocultarse. Sirve para estos datos ficticios; con notas reales, el asistente corre en un equipo propio o en la infraestructura del centro.
-- Las salidas usan solo el código del paciente (PAC-###) y el del médico (MED-##).
-- El criterio de aceptación 3 se verifica en cada ejecución, contra los nombres, teléfonos, correos y RUT originales.
+- Este prototipo se evaluó exclusivamente con datos ficticios. Los patrones cubren la línea «Datos de contacto», el formato de nombre y edad descrito y ciertos formatos de correo, teléfono y RUT. Pueden quedar nombres en otras partes del texto.
+- La red se ejecuta en el mismo entorno del notebook y recibe el texto después del ocultamiento. En Colab las notas originales ya están en servidores de Google al iniciar el proceso.
+- El uso con pacientes reales requeriría validar la desidentificación y la interpretación clínica en infraestructura autorizada, con controles de acceso y revisión humana.
 
 ## Costo
-$0 por nota. No se usan servicios pagados y, fuera de la descarga inicial de la red, el asistente no se conecta a servicios externos; las 60 notas se evalúan en pocos segundos, en CPU.
+$0 por nota en servicios externos. El modelo se descarga al inicio y la evaluación de las 60 notas toma pocos segundos en CPU.
 
 ## Uso de IA
-El desarrollo se realizó con Claude Code (Anthropic) como asistente de programación, bajo la dirección del autor, quien definió el alcance y las restricciones, eligió el enfoque entre alternativas de modelamiento y fijó las reglas de operación y la estructura de evaluación. A partir de esas definiciones, el asistente escribió el código, las notas de la prueba de robustez y los textos; las correcciones se aplicaron mediante instrucciones. Antes de la entrega, la solución se sometió a pruebas intensivas: validación cruzada de cinco modelos comparativos, la prueba de robustez, la comprobación automática de los criterios de aceptación y una revisión cruzada con una segunda instancia de IA, independiente de la que escribió el código. Esa revisión detectó que la insulina nombrada solo por su tipo («glargina 20 UI») se leía como ausencia de insulina; se corrigió, y el criterio de aceptación 5 ahora lo comprueba.
+Definí el alcance, elegí el enfoque de modelamiento y establecí cómo evaluar la solución. Utilicé Claude Code (Anthropic) para implementar el código, generar las diez notas de robustez y redactar la documentación. Una revisión inicial permitió corregir el reconocimiento de la insulina nombrada solo por su tipo.
+
+Para la revisión final utilicé GPT (OpenAI) en OpenCode. Con esta herramienta se reprodujeron los resultados, se corrigió la lectura de negaciones y fechas, se amplió el ocultamiento de nombres y se incorporaron las pruebas de regresión. Las correcciones de código se realizaron mediante instrucciones a ambas herramientas.
 
 ## Archivos
 - `problema3_asistente.ipynb`: el asistente y su evaluación.
