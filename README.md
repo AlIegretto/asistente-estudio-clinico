@@ -99,6 +99,9 @@ El notebook los comprueba con el código (parte 8): ningún candidato queda como
 ## Costo
 $0 por nota. No se usan servicios pagados y, fuera de la descarga inicial de la red, el asistente no se conecta a servicios externos; las 60 notas se evalúan en pocos segundos, en CPU.
 
+## Uso de IA
+El desarrollo se realizó con Claude Code (Anthropic) como asistente de programación, bajo la dirección del autor, quien definió el alcance y las restricciones, eligió el enfoque entre alternativas de modelamiento y fijó las reglas de operación y la estructura de evaluación. A partir de esas definiciones, el asistente escribió el código, las notas de la prueba de robustez y los textos; las correcciones se aplicaron mediante instrucciones. Antes de la entrega, la solución se sometió a pruebas intensivas: validación cruzada de cinco modelos comparativos, la prueba de robustez, la comprobación automática de los criterios de aceptación y una revisión cruzada con una segunda instancia de IA, independiente de la que escribió el código. Esa revisión detectó que la insulina nombrada solo por su tipo («glargina 20 UI») se leía como ausencia de insulina; se corrigió, y el criterio de aceptación 5 ahora lo comprueba.
+
 ## Archivos
 - `problema3_asistente.ipynb`: el asistente y su evaluación.
 - `requirements.txt`: las versiones con que se ejecutó.
