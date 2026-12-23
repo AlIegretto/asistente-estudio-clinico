@@ -33,20 +33,20 @@ Las salidas quedan en `salidas/`; el notebook ya trae los resultados de su últi
 7.- **Codificación.** El diagnóstico se codifica con la CIE-10 (E11 para diabetes tipo 2; E10 para tipo 1). El sexo biológico se lee con los códigos de la Norma Técnica N°231: el embarazo no aplica en hombres (código 1) ni sobre los 50 años.
 
 ## Métrica
-La métrica principal es **candidatos perdidos**: un candidato que queda como no candidato es el error que el protocolo no tolera, y debe ser cero. La exactitud sola engaña en este caso: en seis de los siete criterios, un mismo valor se repite en 26 o 27 de las 30 notas. Por eso se suman la **exactitud balanceada** y el **F1 macro**, que pesan igual las tres clases (10, 14 y 6 notas), y el porcentaje que va a **revisar**, que es el trabajo manual que queda.
+La métrica principal es **candidatos perdidos**: un candidato que queda como no candidato es el error que el protocolo no tolera, y debe ser cero. La exactitud sola engaña en este caso: en seis de los siete criterios, un mismo valor se repite en 26 o 27 de las 30 notas. Por eso se suman la **exactitud balanceada** y el **F1 macro**, que pesan igual las tres clases (10, 14 y 6 notas), y el porcentaje que va a **revisar**, que es el trabajo manual que queda. Asimismo, con «posible candidato» como clase positiva, se informan la **sensibilidad**, es decir, la proporción de candidatos reales que se marcan como tales, y la **especificidad**, la proporción de los demás que quedan fuera. Un candidato que va a revisar baja la sensibilidad, aunque no se pierde: igual recibe aviso.
 
 ## Resultados en las 30 notas etiquetadas
 
-| Modelo | Exactitud | Exactitud balanceada | F1 macro | Candidatos perdidos (de 10) | A revisar | Cita la nota |
-|---|---|---|---|---|---|---|
-| **Asistente (reglas + red)** | **1,000** | **1,000** | **1,000** | **0** | 20 % | Sí, literal |
-| Asistente (solo reglas) | 1,000 | 1,000 | 1,000 | 0 | 20 % | Sí, literal |
-| Regla simple de palabras clave | 0,467 | 0,333 | 0,212 | 10 | 0 % | No |
-| Naive Bayes | 0,467 | 0,384 | 0,349 | 4,7 | 3,3 % | No |
-| Random Forest | 0,467 | 0,376 | 0,344 | 6,0 | 3,3 % | No |
-| SVM | 0,400 | 0,365 | 0,359 | 4,0 | 11,1 % | No |
-| MLP | 0,467 | 0,381 | 0,340 | 4,7 | 1,1 % | No |
-| Árbol de decisión (datos leídos) | 0,411 | 0,377 | 0,377 | 3,0 | 25,6 % | No |
+| Modelo | Exactitud | Sensibilidad | Especificidad | Exactitud balanceada | F1 macro | Candidatos perdidos (de 10) | A revisar | Cita la nota |
+|---|---|---|---|---|---|---|---|---|
+| **Asistente (reglas + red)** | **1,000** | **1,000** | **1,000** | **1,000** | **1,000** | **0** | 20 % | Sí, literal |
+| Asistente (solo reglas) | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 | 0 | 20 % | Sí, literal |
+| Regla simple de palabras clave | 0,467 | 0,000 | 1,000 | 0,333 | 0,212 | 10 | 0 % | No |
+| Naive Bayes | 0,467 | 0,533 | 0,700 | 0,384 | 0,349 | 4,7 | 3,3 % | No |
+| Random Forest | 0,467 | 0,333 | 0,717 | 0,376 | 0,344 | 6,0 | 3,3 % | No |
+| SVM | 0,400 | 0,500 | 0,583 | 0,365 | 0,359 | 4,0 | 11,1 % | No |
+| MLP | 0,467 | 0,500 | 0,633 | 0,381 | 0,340 | 4,7 | 1,1 % | No |
+| Árbol de decisión (datos leídos) | 0,411 | 0,433 | 0,733 | 0,377 | 0,377 | 3,0 | 25,6 % | No |
 
 - **Regla simple:** posible candidato si la nota menciona la diabetes tipo 2 y la HbA1c, y no menciona embarazo, insuficiencia renal, insulina ni estudio. Descarta las 30 notas: «insulina» y «estudio» aparecen en casi todas, casi siempre negadas («Sin insulina», «No participa en otros estudios clínicos»).
 - **Modelos entrenados:** Naive Bayes, Random Forest, SVM y MLP usan bolsa de palabras; el árbol usa los datos que leyó el asistente. Se miden con validación cruzada estratificada de 5 partes, repetida 3 veces, y se informa el promedio; van con sus parámetros por defecto, porque ajustarlos con 30 notas sería acomodarlos a la prueba. Rinden poco porque las notas son casi idénticas y la diferencia está en un número o una palabra.
@@ -54,18 +54,18 @@ La métrica principal es **candidatos perdidos**: un candidato que queda como no
 ## Prueba de robustez
 Las 30 notas siguen una plantilla; una nota real, no. Por eso se escribieron 10 notas con otra redacción, en `prueba_robustez/`: abreviaturas («DM2», «TFG»), paráfrasis, negaciones y dudas, dos valores de HbA1c y datos personales con RUT. Al ser notas propias, el resultado es indicativo. Los modelos entrenados aprenden con las 30 notas etiquetadas y se prueban en estas 10.
 
-| Modelo | Exactitud | Exactitud balanceada | F1 macro | Candidatos perdidos | A revisar |
-|---|---|---|---|---|---|
-| **Asistente (reglas + red)** | **0,800** | **0,850** | **0,749** | **0** | 30 % |
-| Asistente (solo reglas) | 0,700 | 0,767 | 0,652 | 0 | 40 % |
-| Regla simple de palabras clave | 0,500 | 0,333 | 0,222 | 4 | 0 % |
-| Naive Bayes | 0,500 | 0,350 | 0,317 | 3 | 0 % |
-| Random Forest | 0,500 | 0,350 | 0,316 | 3 | 0 % |
-| SVM | 0,500 | 0,333 | 0,222 | 4 | 0 % |
-| MLP | 0,500 | 0,367 | 0,348 | 2 | 0 % |
-| Árbol de decisión (datos leídos) | 0,400 | 0,550 | 0,411 | 3 | 30 % |
+| Modelo | Exactitud | Sensibilidad | Especificidad | Exactitud balanceada | F1 macro | Candidatos perdidos | A revisar |
+|---|---|---|---|---|---|---|---|
+| **Asistente (reglas + red)** | **0,800** | **0,750** | **1,000** | **0,850** | **0,749** | **0** | 30 % |
+| Asistente (solo reglas) | 0,700 | 0,500 | 1,000 | 0,767 | 0,652 | 0 | 40 % |
+| Regla simple de palabras clave | 0,500 | 0,000 | 1,000 | 0,333 | 0,222 | 4 | 0 % |
+| Naive Bayes | 0,500 | 0,250 | 0,667 | 0,350 | 0,317 | 3 | 0 % |
+| Random Forest | 0,500 | 0,250 | 0,833 | 0,350 | 0,316 | 3 | 0 % |
+| SVM | 0,500 | 0,000 | 1,000 | 0,333 | 0,222 | 4 | 0 % |
+| MLP | 0,500 | 0,500 | 0,500 | 0,367 | 0,348 | 2 | 0 % |
+| Árbol de decisión (datos leídos) | 0,400 | 0,250 | 0,833 | 0,550 | 0,411 | 3 | 30 % |
 
-La red suma un acierto: encuentra «DM2 diagnosticada en 2017», «TFG estimada 68 ml/min» y «Niega participación en ensayos clínicos», que las palabras clave no ven.
+La red suma un acierto y sube la sensibilidad de 0,50 a 0,75: encuentra «DM2 diagnosticada en 2017», «TFG estimada 68 ml/min» y «Niega participación en ensayos clínicos», que las palabras clave no ven.
 
 ## Tres errores explicados
 En las 30 notas etiquetadas el asistente no comete errores; los tres siguientes son de la prueba de robustez.
