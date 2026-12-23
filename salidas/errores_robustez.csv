@@ -1,0 +1,4 @@
+﻿nota_id,criterio,esperado,obtenido,fuente,dato,cita
+ROB-05,otro_estudio,cumple,sin_info,red,"participa o participó en los últimos 6 meses; hallado por la red, que no descarta por sí sola",Participó en un ensayo clínico que terminó en agosto de 2026
+ROB-09,hba1c,cumple,sin_info,regla,"HbA1c 10,8 % y 9,1 %","HbA1c de septiembre 10,8 % | HbA1c de noviembre 9,1 %"
+ROB-10,diagnostico,no_cumple,sin_info,—,sin mención en la nota,

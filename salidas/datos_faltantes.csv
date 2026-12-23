@@ -1,0 +1,13 @@
+﻿paciente_id,medico_id,criterio,dato
+PAC-313,MED-03,otro estudio,sin mención en la nota
+PAC-315,MED-05,otro estudio,sin mención en la nota
+PAC-317,MED-01,embarazo,sin mención en la nota
+PAC-319,MED-05,insulina,sin mención en la nota
+PAC-324,MED-01,diagnóstico,"diabetes tipo 2 (CIE-10 E11), sin fecha de diagnóstico"
+PAC-325,MED-06,HbA1c,sin mención en la nota
+PAC-336,MED-05,función renal,sin mención en la nota
+PAC-339,MED-05,HbA1c,sin mención en la nota
+PAC-340,MED-06,insulina,sin mención en la nota
+PAC-343,MED-05,embarazo,sin mención en la nota
+PAC-345,MED-05,función renal,sin mención en la nota
+PAC-358,MED-02,diagnóstico,"diabetes tipo 2 (CIE-10 E11), sin fecha de diagnóstico"
